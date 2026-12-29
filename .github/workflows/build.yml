@@ -1,0 +1,17 @@
+name: Build IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and package
+        run: |
+          mkdir -p build/Payload/NexusX.app
+          xcrun -sdk iphoneos swiftc -target arm64-apple-ios16.0 -parse-as-library -O App.swift -o build/Payload/NexusX.app/NexusX
+          cp Info.plist build/Payload/NexusX.app/
+          cd build && zip -qr NexusX.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexusX-ipa
+          path: build/NexusX.ipa
