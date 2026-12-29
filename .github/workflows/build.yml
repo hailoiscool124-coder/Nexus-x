@@ -1,12 +1,10 @@
 name: Build IPA
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-15, macos-26-intel]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - name: Compile and package
@@ -15,7 +13,7 @@ jobs:
           xcrun -sdk iphoneos swiftc -target arm64-apple-ios16.0 -parse-as-library -O App.swift -o build/Payload/NexusX.app/NexusX
           cp Info.plist build/Payload/NexusX.app/
           cd build && zip -qr NexusX.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NexusX-ipa-${{ matrix.os }}
-          path: build/NexusX.ipa
+      - name: Publish the IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-${{ github.run_number }}" build/NexusX.ipa --title "NEXUS X build ${{ github.run_number }}" --notes "Unsigned IPA. Sign before installing."
