@@ -7,11 +7,30 @@ jobs:
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Export component spec
+        run: swift test
+      - name: Add server packages
+        run: npm install openai @openuidev/lang-core
+      - name: Check the server loads
+        run: node -e "import('./api/chat.js').then(() => console.log('ok'))"
+      - name: Save generated files
+        run: |
+          git add openui-spec.json package.json package-lock.json
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Update generated server files"
+            git push
+          fi
       - name: Compile and package
         run: |
+          xcodebuild -scheme NexusX -configuration Release -destination 'generic/platform=iOS' -derivedDataPath dd -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
           mkdir -p build/Payload/NexusX.app
-          xcrun -sdk iphoneos swiftc -target arm64-apple-ios16.0 -parse-as-library -O App.swift -o build/Payload/NexusX.app/NexusX
-          cp Info.plist build/Payload/NexusX.app/
+          cp dd/Build/Products/Release-iphoneos/NexusX Info.plist build/Payload/NexusX.app/
+          find dd/Build/Products/Release-iphoneos -maxdepth 1 -name '*.bundle' -exec cp -R {} build/Payload/NexusX.app/ \;
           cd build && zip -qr NexusX.ipa Payload
       - name: Publish the IPA
         env:

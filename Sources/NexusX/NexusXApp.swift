@@ -89,6 +89,7 @@ struct Editor: View {
     @State private var loaded = false
     @State private var message = ""
     @State private var failed = false
+    @State private var asking = false
 
     private var url: URL { folder.appendingPathComponent(name) }
 
@@ -97,15 +98,17 @@ struct Editor: View {
             .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                Button("AI") { asking = true }.disabled(!loaded)
                 ShareLink(item: url)
                 Button("Save", action: save)
             }
             .alert(message, isPresented: $failed) {
                 Button("OK", role: .cancel) {}
             }
+            .sheet(isPresented: $asking) { AssistantView(script: $text) }
             .onAppear(perform: load)
             .onDisappear(perform: save)
-            .onChange(of: phase) { newPhase in
+            .onChange(of: phase) { _, newPhase in
                 if newPhase != .active { save() }
             }
     }
