@@ -2,7 +2,11 @@ name: Build IPA
 on: [push, workflow_dispatch]
 jobs:
   build:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Compile and package
@@ -13,5 +17,5 @@ jobs:
           cd build && zip -qr NexusX.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: NexusX-ipa
+          name: NexusX-ipa-${{ matrix.os }}
           path: build/NexusX.ipa
